@@ -1,0 +1,2246 @@
+<!DOCTYPE html>
+<!-- saved from url=(0062)file:///C:/Users/Administrator/Desktop/%E8%A1%A5%E8%B1%86.html -->
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAR萌色拼豆选豆工具（含色卡预览+搜索）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            padding-bottom: 120px; /* 为底部结算栏留空间 */
+        }
+        .container {
+            max-width: 1000px;
+            margin: 20px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .title {
+            font-size: 26px;
+            color: #333;
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #409eff;
+        }
+        /* 搜索框样式 */
+        .search-box {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .search-input {
+            width: 80%;
+            padding: 12px 15px;
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .search-input:focus {
+            border-color: #409eff;
+        }
+        .color-section {
+            margin-bottom: 30px;
+        }
+        .section-title {
+            font-size: 18px;
+            color: #409eff;
+            margin-bottom: 15px;
+            padding-left: 10px;
+            border-left: 4px solid #409eff;
+        }
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 12px;
+        }
+        .color-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px;
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+            background-color: #fdfdfd;
+            transition: border-color 0.2s;
+        }
+        .color-item:hover {
+            border-color: #409eff;
+        }
+        .color-preview {
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border: 1px solid #eee;
+        }
+        .color-code {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        .pkg-select {
+            width: 100%;
+            padding: 6px;
+            margin-bottom: 8px;
+            border: 1px solid #e1e5e9;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .qty-input {
+            width: 60px;
+            padding: 6px;
+            text-align: center;
+            border: 1px solid #e1e5e9;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        /* 底部固定结算栏 */
+        .checkout-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: #fff;
+            border-top: 1px solid #e1e5e9;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+            z-index: 100;
+        }
+        .total-info {
+            font-size: 18px;
+            font-weight: bold;
+            color: #e53935;
+        }
+        .submit-btn {
+            padding: 12px 30px;
+            background-color: #409eff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .submit-btn:hover {
+            background-color: #337ecc;
+        }
+        /* 生成的订单表格样式 */
+        #order-summary {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f9fafc;
+            border-radius: 8px;
+            display: none; /* 默认隐藏，提交后显示 */
+        }
+        #order-summary h3 {
+            margin-bottom: 15px;
+            color: #333;
+            text-align: center;
+        }
+        #order-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        #order-table th, #order-table td {
+            border: 1px solid #e1e5e9;
+            padding: 10px;
+            text-align: center;
+        }
+        #order-table th {
+            background-color: #409eff;
+            color: white;
+        }
+        #download-btn {
+            padding: 8px 20px;
+            background-color: #67c23a;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            display: block;
+            margin: 0 auto;
+        }
+        /* 空选提示 */
+        .empty-tip {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">萌色拼豆选豆工具</h1>
+
+        <!-- 新增：颜色搜索框 -->
+        <div class="search-box">
+            <input type="text" class="search-input" id="color-search" placeholder="输入色号搜索（如A1、B5、M10），实时筛选">
+        </div>
+
+        <!-- 色号选择区域 (含MARD色卡预览) -->
+        <div id="color-selector"><div class="color-section"><h3 class="section-title">A系列</h3><div class="color-grid"><div class="color-item" data-code="A1" style="display: flex;">
+                    <div class="color-preview" style="background-color: #faf5cd;"></div>
+                    <div class="color-code">A1</div>
+                    <select class="pkg-select" data-code="A1">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A1" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A2" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fcfed6;"></div>
+                    <div class="color-code">A2</div>
+                    <select class="pkg-select" data-code="A2">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A2" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A3" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fcff92;"></div>
+                    <div class="color-code">A3</div>
+                    <select class="pkg-select" data-code="A3">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A3" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A4" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f7ec5c;"></div>
+                    <div class="color-code">A4</div>
+                    <select class="pkg-select" data-code="A4">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A4" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A5" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f0d83a;"></div>
+                    <div class="color-code">A5</div>
+                    <select class="pkg-select" data-code="A5">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A5" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A6" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fda951;"></div>
+                    <div class="color-code">A6</div>
+                    <select class="pkg-select" data-code="A6">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A6" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A7" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fa8c4f;"></div>
+                    <div class="color-code">A7</div>
+                    <select class="pkg-select" data-code="A7">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A7" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A8" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fbda4d;"></div>
+                    <div class="color-code">A8</div>
+                    <select class="pkg-select" data-code="A8">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A8" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A9" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f79d5f;"></div>
+                    <div class="color-code">A9</div>
+                    <select class="pkg-select" data-code="A9">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A9" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A10" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f47e38;"></div>
+                    <div class="color-code">A10</div>
+                    <select class="pkg-select" data-code="A10">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A10" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A11" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fedb99;"></div>
+                    <div class="color-code">A11</div>
+                    <select class="pkg-select" data-code="A11">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A11" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A12" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fda276;"></div>
+                    <div class="color-code">A12</div>
+                    <select class="pkg-select" data-code="A12">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A12" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A13" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fec667;"></div>
+                    <div class="color-code">A13</div>
+                    <select class="pkg-select" data-code="A13">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A13" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A14" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f75842;"></div>
+                    <div class="color-code">A14</div>
+                    <select class="pkg-select" data-code="A14">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A14" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A15" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fbf65e;"></div>
+                    <div class="color-code">A15</div>
+                    <select class="pkg-select" data-code="A15">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A15" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A16" style="display: flex;">
+                    <div class="color-preview" style="background-color: #feff97;"></div>
+                    <div class="color-code">A16</div>
+                    <select class="pkg-select" data-code="A16">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A16" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A17" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fde173;"></div>
+                    <div class="color-code">A17</div>
+                    <select class="pkg-select" data-code="A17">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A17" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A18" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fcbf80;"></div>
+                    <div class="color-code">A18</div>
+                    <select class="pkg-select" data-code="A18">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A18" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A19" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fd7e77;"></div>
+                    <div class="color-code">A19</div>
+                    <select class="pkg-select" data-code="A19">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A19" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A20" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f9d666;"></div>
+                    <div class="color-code">A20</div>
+                    <select class="pkg-select" data-code="A20">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A20" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A21" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fae393;"></div>
+                    <div class="color-code">A21</div>
+                    <select class="pkg-select" data-code="A21">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A21" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A22" style="display: flex;">
+                    <div class="color-preview" style="background-color: #edf878;"></div>
+                    <div class="color-code">A22</div>
+                    <select class="pkg-select" data-code="A22">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A22" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A23" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e4c8ba;"></div>
+                    <div class="color-code">A23</div>
+                    <select class="pkg-select" data-code="A23">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A23" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A24" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f3f6a9;"></div>
+                    <div class="color-code">A24</div>
+                    <select class="pkg-select" data-code="A24">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A24" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A25" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fdf785;"></div>
+                    <div class="color-code">A25</div>
+                    <select class="pkg-select" data-code="A25">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A25" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="A26" style="display: flex;">
+                    <div class="color-preview" style="background-color: #ffc734;"></div>
+                    <div class="color-code">A26</div>
+                    <select class="pkg-select" data-code="A26">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="A26" value="0" min="0" step="1" placeholder="0">
+                </div></div></div><div class="color-section"><h3 class="section-title">B系列</h3><div class="color-grid"><div class="color-item" data-code="B1" style="display: flex;">
+                    <div class="color-preview" style="background-color: #dff13b;"></div>
+                    <div class="color-code">B1</div>
+                    <select class="pkg-select" data-code="B1">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B1" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B2" style="display: flex;">
+                    <div class="color-preview" style="background-color: #64f343;"></div>
+                    <div class="color-code">B2</div>
+                    <select class="pkg-select" data-code="B2">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B2" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B3" style="display: flex;">
+                    <div class="color-preview" style="background-color: #a1f586;"></div>
+                    <div class="color-code">B3</div>
+                    <select class="pkg-select" data-code="B3">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B3" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B4" style="display: flex;">
+                    <div class="color-preview" style="background-color: #5fdf34;"></div>
+                    <div class="color-code">B4</div>
+                    <select class="pkg-select" data-code="B4">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B4" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B5" style="display: flex;">
+                    <div class="color-preview" style="background-color: #39e158;"></div>
+                    <div class="color-code">B5</div>
+                    <select class="pkg-select" data-code="B5">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B5" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B6" style="display: flex;">
+                    <div class="color-preview" style="background-color: #64e0a4;"></div>
+                    <div class="color-code">B6</div>
+                    <select class="pkg-select" data-code="B6">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B6" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B7" style="display: flex;">
+                    <div class="color-preview" style="background-color: #3eae7c;"></div>
+                    <div class="color-code">B7</div>
+                    <select class="pkg-select" data-code="B7">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B7" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B8" style="display: flex;">
+                    <div class="color-preview" style="background-color: #1d9b54;"></div>
+                    <div class="color-code">B8</div>
+                    <select class="pkg-select" data-code="B8">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B8" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B9" style="display: flex;">
+                    <div class="color-preview" style="background-color: #2a5037;"></div>
+                    <div class="color-code">B9</div>
+                    <select class="pkg-select" data-code="B9">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B9" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B10" style="display: flex;">
+                    <div class="color-preview" style="background-color: #9ad1ba;"></div>
+                    <div class="color-code">B10</div>
+                    <select class="pkg-select" data-code="B10">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B10" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B11" style="display: flex;">
+                    <div class="color-preview" style="background-color: #627032;"></div>
+                    <div class="color-code">B11</div>
+                    <select class="pkg-select" data-code="B11">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B11" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B12" style="display: flex;">
+                    <div class="color-preview" style="background-color: #1a6e3d;"></div>
+                    <div class="color-code">B12</div>
+                    <select class="pkg-select" data-code="B12">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B12" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B13" style="display: flex;">
+                    <div class="color-preview" style="background-color: #c8e87d;"></div>
+                    <div class="color-code">B13</div>
+                    <select class="pkg-select" data-code="B13">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B13" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B14" style="display: flex;">
+                    <div class="color-preview" style="background-color: #abe84f;"></div>
+                    <div class="color-code">B14</div>
+                    <select class="pkg-select" data-code="B14">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B14" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B15" style="display: flex;">
+                    <div class="color-preview" style="background-color: #305335;"></div>
+                    <div class="color-code">B15</div>
+                    <select class="pkg-select" data-code="B15">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B15" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B16" style="display: flex;">
+                    <div class="color-preview" style="background-color: #c0ed9c;"></div>
+                    <div class="color-code">B16</div>
+                    <select class="pkg-select" data-code="B16">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B16" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B17" style="display: flex;">
+                    <div class="color-preview" style="background-color: #9eb33e;"></div>
+                    <div class="color-code">B17</div>
+                    <select class="pkg-select" data-code="B17">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B17" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B18" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e6ed4f;"></div>
+                    <div class="color-code">B18</div>
+                    <select class="pkg-select" data-code="B18">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B18" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B19" style="display: flex;">
+                    <div class="color-preview" style="background-color: #26b78e;"></div>
+                    <div class="color-code">B19</div>
+                    <select class="pkg-select" data-code="B19">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B19" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B20" style="display: flex;">
+                    <div class="color-preview" style="background-color: #cbeccf;"></div>
+                    <div class="color-code">B20</div>
+                    <select class="pkg-select" data-code="B20">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B20" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B21" style="display: flex;">
+                    <div class="color-preview" style="background-color: #18616a;"></div>
+                    <div class="color-code">B21</div>
+                    <select class="pkg-select" data-code="B21">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B21" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B22" style="display: flex;">
+                    <div class="color-preview" style="background-color: #0a4241;"></div>
+                    <div class="color-code">B22</div>
+                    <select class="pkg-select" data-code="B22">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B22" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B23" style="display: flex;">
+                    <div class="color-preview" style="background-color: #343b1a;"></div>
+                    <div class="color-code">B23</div>
+                    <select class="pkg-select" data-code="B23">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B23" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B24" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e8faa6;"></div>
+                    <div class="color-code">B24</div>
+                    <select class="pkg-select" data-code="B24">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B24" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B25" style="display: flex;">
+                    <div class="color-preview" style="background-color: #4e846d;"></div>
+                    <div class="color-code">B25</div>
+                    <select class="pkg-select" data-code="B25">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B25" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B26" style="display: flex;">
+                    <div class="color-preview" style="background-color: #907c35;"></div>
+                    <div class="color-code">B26</div>
+                    <select class="pkg-select" data-code="B26">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B26" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B27" style="display: flex;">
+                    <div class="color-preview" style="background-color: #d0e0af;"></div>
+                    <div class="color-code">B27</div>
+                    <select class="pkg-select" data-code="B27">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B27" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B28" style="display: flex;">
+                    <div class="color-preview" style="background-color: #9ee5bb;"></div>
+                    <div class="color-code">B28</div>
+                    <select class="pkg-select" data-code="B28">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B28" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B29" style="display: flex;">
+                    <div class="color-preview" style="background-color: #c6df5f;"></div>
+                    <div class="color-code">B29</div>
+                    <select class="pkg-select" data-code="B29">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B29" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B30" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e3fbb1;"></div>
+                    <div class="color-code">B30</div>
+                    <select class="pkg-select" data-code="B30">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B30" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B31" style="display: flex;">
+                    <div class="color-preview" style="background-color: #b4e691;"></div>
+                    <div class="color-code">B31</div>
+                    <select class="pkg-select" data-code="B31">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B31" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="B32" style="display: flex;">
+                    <div class="color-preview" style="background-color: #92ad60;"></div>
+                    <div class="color-code">B32</div>
+                    <select class="pkg-select" data-code="B32">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="B32" value="0" min="0" step="1" placeholder="0">
+                </div></div></div><div class="color-section"><h3 class="section-title">C系列</h3><div class="color-grid"><div class="color-item" data-code="C1" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f0fee4;"></div>
+                    <div class="color-code">C1</div>
+                    <select class="pkg-select" data-code="C1">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C1" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C2" style="display: flex;">
+                    <div class="color-preview" style="background-color: #abf8fe;"></div>
+                    <div class="color-code">C2</div>
+                    <select class="pkg-select" data-code="C2">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C2" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C3" style="display: flex;">
+                    <div class="color-preview" style="background-color: #a2e0f7;"></div>
+                    <div class="color-code">C3</div>
+                    <select class="pkg-select" data-code="C3">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C3" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C4" style="display: flex;">
+                    <div class="color-preview" style="background-color: #44cdfb;"></div>
+                    <div class="color-code">C4</div>
+                    <select class="pkg-select" data-code="C4">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C4" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C5" style="display: flex;">
+                    <div class="color-preview" style="background-color: #06aadf;"></div>
+                    <div class="color-code">C5</div>
+                    <select class="pkg-select" data-code="C5">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C5" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C6" style="display: flex;">
+                    <div class="color-preview" style="background-color: #54a7e9;"></div>
+                    <div class="color-code">C6</div>
+                    <select class="pkg-select" data-code="C6">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C6" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C7" style="display: flex;">
+                    <div class="color-preview" style="background-color: #3977ca;"></div>
+                    <div class="color-code">C7</div>
+                    <select class="pkg-select" data-code="C7">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C7" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C8" style="display: flex;">
+                    <div class="color-preview" style="background-color: #0f52bd;"></div>
+                    <div class="color-code">C8</div>
+                    <select class="pkg-select" data-code="C8">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C8" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C9" style="display: flex;">
+                    <div class="color-preview" style="background-color: #3349c3;"></div>
+                    <div class="color-code">C9</div>
+                    <select class="pkg-select" data-code="C9">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C9" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C10" style="display: flex;">
+                    <div class="color-preview" style="background-color: #3cbce3;"></div>
+                    <div class="color-code">C10</div>
+                    <select class="pkg-select" data-code="C10">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C10" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C11" style="display: flex;">
+                    <div class="color-preview" style="background-color: #2aded3;"></div>
+                    <div class="color-code">C11</div>
+                    <select class="pkg-select" data-code="C11">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C11" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C12" style="display: flex;">
+                    <div class="color-preview" style="background-color: #1e334e;"></div>
+                    <div class="color-code">C12</div>
+                    <select class="pkg-select" data-code="C12">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C12" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C13" style="display: flex;">
+                    <div class="color-preview" style="background-color: #cde7fe;"></div>
+                    <div class="color-code">C13</div>
+                    <select class="pkg-select" data-code="C13">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C13" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C14" style="display: flex;">
+                    <div class="color-preview" style="background-color: #d5fcf7;"></div>
+                    <div class="color-code">C14</div>
+                    <select class="pkg-select" data-code="C14">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C14" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C15" style="display: flex;">
+                    <div class="color-preview" style="background-color: #21c5c4;"></div>
+                    <div class="color-code">C15</div>
+                    <select class="pkg-select" data-code="C15">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C15" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C16" style="display: flex;">
+                    <div class="color-preview" style="background-color: #1858a2;"></div>
+                    <div class="color-code">C16</div>
+                    <select class="pkg-select" data-code="C16">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C16" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C17" style="display: flex;">
+                    <div class="color-preview" style="background-color: #02d1f3;"></div>
+                    <div class="color-code">C17</div>
+                    <select class="pkg-select" data-code="C17">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C17" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C18" style="display: flex;">
+                    <div class="color-preview" style="background-color: #213244;"></div>
+                    <div class="color-code">C18</div>
+                    <select class="pkg-select" data-code="C18">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C18" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C19" style="display: flex;">
+                    <div class="color-preview" style="background-color: #18869d;"></div>
+                    <div class="color-code">C19</div>
+                    <select class="pkg-select" data-code="C19">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C19" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C20" style="display: flex;">
+                    <div class="color-preview" style="background-color: #1a70a9;"></div>
+                    <div class="color-code">C20</div>
+                    <select class="pkg-select" data-code="C20">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C20" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C21" style="display: flex;">
+                    <div class="color-preview" style="background-color: #bcddfc;"></div>
+                    <div class="color-code">C21</div>
+                    <select class="pkg-select" data-code="C21">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C21" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C22" style="display: flex;">
+                    <div class="color-preview" style="background-color: #6bb1bb;"></div>
+                    <div class="color-code">C22</div>
+                    <select class="pkg-select" data-code="C22">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C22" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C23" style="display: flex;">
+                    <div class="color-preview" style="background-color: #c8e2fd;"></div>
+                    <div class="color-code">C23</div>
+                    <select class="pkg-select" data-code="C23">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C23" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C24" style="display: flex;">
+                    <div class="color-preview" style="background-color: #7ec5f9;"></div>
+                    <div class="color-code">C24</div>
+                    <select class="pkg-select" data-code="C24">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C24" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C25" style="display: flex;">
+                    <div class="color-preview" style="background-color: #a9e8e0;"></div>
+                    <div class="color-code">C25</div>
+                    <select class="pkg-select" data-code="C25">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C25" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C26" style="display: flex;">
+                    <div class="color-preview" style="background-color: #42adcf;"></div>
+                    <div class="color-code">C26</div>
+                    <select class="pkg-select" data-code="C26">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C26" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C27" style="display: flex;">
+                    <div class="color-preview" style="background-color: #d0def9;"></div>
+                    <div class="color-code">C27</div>
+                    <select class="pkg-select" data-code="C27">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C27" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C28" style="display: flex;">
+                    <div class="color-preview" style="background-color: #bdcee8;"></div>
+                    <div class="color-code">C28</div>
+                    <select class="pkg-select" data-code="C28">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C28" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="C29" style="display: flex;">
+                    <div class="color-preview" style="background-color: #364a89;"></div>
+                    <div class="color-code">C29</div>
+                    <select class="pkg-select" data-code="C29">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="C29" value="0" min="0" step="1" placeholder="0">
+                </div></div></div><div class="color-section"><h3 class="section-title">D系列</h3><div class="color-grid"><div class="color-item" data-code="D1" style="display: flex;">
+                    <div class="color-preview" style="background-color: #acb7ef;"></div>
+                    <div class="color-code">D1</div>
+                    <select class="pkg-select" data-code="D1">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D1" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D2" style="display: flex;">
+                    <div class="color-preview" style="background-color: #868dd3;"></div>
+                    <div class="color-code">D2</div>
+                    <select class="pkg-select" data-code="D2">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D2" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D3" style="display: flex;">
+                    <div class="color-preview" style="background-color: #3554af;"></div>
+                    <div class="color-code">D3</div>
+                    <select class="pkg-select" data-code="D3">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D3" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D4" style="display: flex;">
+                    <div class="color-preview" style="background-color: #162d7b;"></div>
+                    <div class="color-code">D4</div>
+                    <select class="pkg-select" data-code="D4">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D4" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D5" style="display: flex;">
+                    <div class="color-preview" style="background-color: #b34ec6;"></div>
+                    <div class="color-code">D5</div>
+                    <select class="pkg-select" data-code="D5">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D5" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D6" style="display: flex;">
+                    <div class="color-preview" style="background-color: #b37bdc;"></div>
+                    <div class="color-code">D6</div>
+                    <select class="pkg-select" data-code="D6">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D6" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D7" style="display: flex;">
+                    <div class="color-preview" style="background-color: #8758a9;"></div>
+                    <div class="color-code">D7</div>
+                    <select class="pkg-select" data-code="D7">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D7" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D8" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e3d2fe;"></div>
+                    <div class="color-code">D8</div>
+                    <select class="pkg-select" data-code="D8">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D8" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D9" style="display: flex;">
+                    <div class="color-preview" style="background-color: #d5b9f4;"></div>
+                    <div class="color-code">D9</div>
+                    <select class="pkg-select" data-code="D9">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D9" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D10" style="display: flex;">
+                    <div class="color-preview" style="background-color: #301a49;"></div>
+                    <div class="color-code">D10</div>
+                    <select class="pkg-select" data-code="D10">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D10" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D11" style="display: flex;">
+                    <div class="color-preview" style="background-color: #beb9e2;"></div>
+                    <div class="color-code">D11</div>
+                    <select class="pkg-select" data-code="D11">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D11" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D12" style="display: flex;">
+                    <div class="color-preview" style="background-color: #dc99ce;"></div>
+                    <div class="color-code">D12</div>
+                    <select class="pkg-select" data-code="D12">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D12" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D13" style="display: flex;">
+                    <div class="color-preview" style="background-color: #b5038d;"></div>
+                    <div class="color-code">D13</div>
+                    <select class="pkg-select" data-code="D13">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D13" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D14" style="display: flex;">
+                    <div class="color-preview" style="background-color: #862993;"></div>
+                    <div class="color-code">D14</div>
+                    <select class="pkg-select" data-code="D14">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D14" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D15" style="display: flex;">
+                    <div class="color-preview" style="background-color: #2f1f8c;"></div>
+                    <div class="color-code">D15</div>
+                    <select class="pkg-select" data-code="D15">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D15" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D16" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e2e4f0;"></div>
+                    <div class="color-code">D16</div>
+                    <select class="pkg-select" data-code="D16">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D16" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D17" style="display: flex;">
+                    <div class="color-preview" style="background-color: #c7d3f9;"></div>
+                    <div class="color-code">D17</div>
+                    <select class="pkg-select" data-code="D17">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D17" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D18" style="display: flex;">
+                    <div class="color-preview" style="background-color: #9a64b8;"></div>
+                    <div class="color-code">D18</div>
+                    <select class="pkg-select" data-code="D18">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D18" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D19" style="display: flex;">
+                    <div class="color-preview" style="background-color: #d8c2d9;"></div>
+                    <div class="color-code">D19</div>
+                    <select class="pkg-select" data-code="D19">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D19" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D20" style="display: flex;">
+                    <div class="color-preview" style="background-color: #9a35ad;"></div>
+                    <div class="color-code">D20</div>
+                    <select class="pkg-select" data-code="D20">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D20" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D21" style="display: flex;">
+                    <div class="color-preview" style="background-color: #940595;"></div>
+                    <div class="color-code">D21</div>
+                    <select class="pkg-select" data-code="D21">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D21" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D22" style="display: flex;">
+                    <div class="color-preview" style="background-color: #38389a;"></div>
+                    <div class="color-code">D22</div>
+                    <select class="pkg-select" data-code="D22">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D22" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D23" style="display: flex;">
+                    <div class="color-preview" style="background-color: #eadbf8;"></div>
+                    <div class="color-code">D23</div>
+                    <select class="pkg-select" data-code="D23">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D23" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D24" style="display: flex;">
+                    <div class="color-preview" style="background-color: #768ae1;"></div>
+                    <div class="color-code">D24</div>
+                    <select class="pkg-select" data-code="D24">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D24" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D25" style="display: flex;">
+                    <div class="color-preview" style="background-color: #4950c2;"></div>
+                    <div class="color-code">D25</div>
+                    <select class="pkg-select" data-code="D25">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D25" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="D26" style="display: flex;">
+                    <div class="color-preview" style="background-color: #d6c6eb;"></div>
+                    <div class="color-code">D26</div>
+                    <select class="pkg-select" data-code="D26">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="D26" value="0" min="0" step="1" placeholder="0">
+                </div></div></div><div class="color-section"><h3 class="section-title">E系列</h3><div class="color-grid"><div class="color-item" data-code="E1" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f6d4cb;"></div>
+                    <div class="color-code">E1</div>
+                    <select class="pkg-select" data-code="E1">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E1" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E2" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fcc1dd;"></div>
+                    <div class="color-code">E2</div>
+                    <select class="pkg-select" data-code="E2">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E2" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E3" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f6bde8;"></div>
+                    <div class="color-code">E3</div>
+                    <select class="pkg-select" data-code="E3">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E3" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E4" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e8649e;"></div>
+                    <div class="color-code">E4</div>
+                    <select class="pkg-select" data-code="E4">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E4" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E5" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f0569f;"></div>
+                    <div class="color-code">E5</div>
+                    <select class="pkg-select" data-code="E5">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E5" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E6" style="display: flex;">
+                    <div class="color-preview" style="background-color: #eb4172;"></div>
+                    <div class="color-code">E6</div>
+                    <select class="pkg-select" data-code="E6">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E6" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E7" style="display: flex;">
+                    <div class="color-preview" style="background-color: #c53674;"></div>
+                    <div class="color-code">E7</div>
+                    <select class="pkg-select" data-code="E7">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E7" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E8" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fddbe9;"></div>
+                    <div class="color-code">E8</div>
+                    <select class="pkg-select" data-code="E8">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E8" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E9" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e376c7;"></div>
+                    <div class="color-code">E9</div>
+                    <select class="pkg-select" data-code="E9">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E9" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E10" style="display: flex;">
+                    <div class="color-preview" style="background-color: #d13b95;"></div>
+                    <div class="color-code">E10</div>
+                    <select class="pkg-select" data-code="E10">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E10" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E11" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f7dad4;"></div>
+                    <div class="color-code">E11</div>
+                    <select class="pkg-select" data-code="E11">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E11" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E12" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f693bf;"></div>
+                    <div class="color-code">E12</div>
+                    <select class="pkg-select" data-code="E12">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E12" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E13" style="display: flex;">
+                    <div class="color-preview" style="background-color: #b5026a;"></div>
+                    <div class="color-code">E13</div>
+                    <select class="pkg-select" data-code="E13">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E13" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E14" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fad4bf;"></div>
+                    <div class="color-code">E14</div>
+                    <select class="pkg-select" data-code="E14">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E14" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E15" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f5c9ca;"></div>
+                    <div class="color-code">E15</div>
+                    <select class="pkg-select" data-code="E15">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E15" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E16" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fbf4ec;"></div>
+                    <div class="color-code">E16</div>
+                    <select class="pkg-select" data-code="E16">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E16" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E17" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f7e3ec;"></div>
+                    <div class="color-code">E17</div>
+                    <select class="pkg-select" data-code="E17">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E17" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E18" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f9c8db;"></div>
+                    <div class="color-code">E18</div>
+                    <select class="pkg-select" data-code="E18">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E18" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E19" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f6bbd1;"></div>
+                    <div class="color-code">E19</div>
+                    <select class="pkg-select" data-code="E19">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E19" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E20" style="display: flex;">
+                    <div class="color-preview" style="background-color: #d7c6ce;"></div>
+                    <div class="color-code">E20</div>
+                    <select class="pkg-select" data-code="E20">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E20" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E21" style="display: flex;">
+                    <div class="color-preview" style="background-color: #c09da4;"></div>
+                    <div class="color-code">E21</div>
+                    <select class="pkg-select" data-code="E21">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E21" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E22" style="display: flex;">
+                    <div class="color-preview" style="background-color: #b38c9f;"></div>
+                    <div class="color-code">E22</div>
+                    <select class="pkg-select" data-code="E22">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E22" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E23" style="display: flex;">
+                    <div class="color-preview" style="background-color: #937d8a;"></div>
+                    <div class="color-code">E23</div>
+                    <select class="pkg-select" data-code="E23">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E23" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="E24" style="display: flex;">
+                    <div class="color-preview" style="background-color: #debee5;"></div>
+                    <div class="color-code">E24</div>
+                    <select class="pkg-select" data-code="E24">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="E24" value="0" min="0" step="1" placeholder="0">
+                </div></div></div><div class="color-section"><h3 class="section-title">F系列</h3><div class="color-grid"><div class="color-item" data-code="F1" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fe9381;"></div>
+                    <div class="color-code">F1</div>
+                    <select class="pkg-select" data-code="F1">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F1" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F2" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f63d4b;"></div>
+                    <div class="color-code">F2</div>
+                    <select class="pkg-select" data-code="F2">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F2" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F3" style="display: flex;">
+                    <div class="color-preview" style="background-color: #ee4e3e;"></div>
+                    <div class="color-code">F3</div>
+                    <select class="pkg-select" data-code="F3">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F3" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F4" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fb2a40;"></div>
+                    <div class="color-code">F4</div>
+                    <select class="pkg-select" data-code="F4">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F4" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F5" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e10328;"></div>
+                    <div class="color-code">F5</div>
+                    <select class="pkg-select" data-code="F5">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F5" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F6" style="display: flex;">
+                    <div class="color-preview" style="background-color: #913635;"></div>
+                    <div class="color-code">F6</div>
+                    <select class="pkg-select" data-code="F6">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F6" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F7" style="display: flex;">
+                    <div class="color-preview" style="background-color: #911932;"></div>
+                    <div class="color-code">F7</div>
+                    <select class="pkg-select" data-code="F7">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F7" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F8" style="display: flex;">
+                    <div class="color-preview" style="background-color: #bb0126;"></div>
+                    <div class="color-code">F8</div>
+                    <select class="pkg-select" data-code="F8">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F8" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F9" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e0677a;"></div>
+                    <div class="color-code">F9</div>
+                    <select class="pkg-select" data-code="F9">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F9" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F10" style="display: flex;">
+                    <div class="color-preview" style="background-color: #874628;"></div>
+                    <div class="color-code">F10</div>
+                    <select class="pkg-select" data-code="F10">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F10" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F11" style="display: flex;">
+                    <div class="color-preview" style="background-color: #592323;"></div>
+                    <div class="color-code">F11</div>
+                    <select class="pkg-select" data-code="F11">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F11" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F12" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f3536b;"></div>
+                    <div class="color-code">F12</div>
+                    <select class="pkg-select" data-code="F12">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F12" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F13" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f45c45;"></div>
+                    <div class="color-code">F13</div>
+                    <select class="pkg-select" data-code="F13">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F13" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F14" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fcadb2;"></div>
+                    <div class="color-code">F14</div>
+                    <select class="pkg-select" data-code="F14">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F14" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F15" style="display: flex;">
+                    <div class="color-preview" style="background-color: #d50527;"></div>
+                    <div class="color-code">F15</div>
+                    <select class="pkg-select" data-code="F15">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F15" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F16" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f8c0a9;"></div>
+                    <div class="color-code">F16</div>
+                    <select class="pkg-select" data-code="F16">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F16" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F17" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e89b7d;"></div>
+                    <div class="color-code">F17</div>
+                    <select class="pkg-select" data-code="F17">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F17" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F18" style="display: flex;">
+                    <div class="color-preview" style="background-color: #d07f4a;"></div>
+                    <div class="color-code">F18</div>
+                    <select class="pkg-select" data-code="F18">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F18" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F19" style="display: flex;">
+                    <div class="color-preview" style="background-color: #be454a;"></div>
+                    <div class="color-code">F19</div>
+                    <select class="pkg-select" data-code="F19">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F19" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F20" style="display: flex;">
+                    <div class="color-preview" style="background-color: #c69495;"></div>
+                    <div class="color-code">F20</div>
+                    <select class="pkg-select" data-code="F20">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F20" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F21" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f2b8c6;"></div>
+                    <div class="color-code">F21</div>
+                    <select class="pkg-select" data-code="F21">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F21" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F22" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f7c3d0;"></div>
+                    <div class="color-code">F22</div>
+                    <select class="pkg-select" data-code="F22">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F22" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F23" style="display: flex;">
+                    <div class="color-preview" style="background-color: #ed806c;"></div>
+                    <div class="color-code">F23</div>
+                    <select class="pkg-select" data-code="F23">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F23" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F24" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e09daf;"></div>
+                    <div class="color-code">F24</div>
+                    <select class="pkg-select" data-code="F24">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F24" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="F25" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e84854;"></div>
+                    <div class="color-code">F25</div>
+                    <select class="pkg-select" data-code="F25">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="F25" value="0" min="0" step="1" placeholder="0">
+                </div></div></div><div class="color-section"><h3 class="section-title">G系列</h3><div class="color-grid"><div class="color-item" data-code="G1" style="display: flex;">
+                    <div class="color-preview" style="background-color: #ffe4d3;"></div>
+                    <div class="color-code">G1</div>
+                    <select class="pkg-select" data-code="G1">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G1" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G2" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fcc6ac;"></div>
+                    <div class="color-code">G2</div>
+                    <select class="pkg-select" data-code="G2">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G2" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G3" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f1c4a5;"></div>
+                    <div class="color-code">G3</div>
+                    <select class="pkg-select" data-code="G3">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G3" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G4" style="display: flex;">
+                    <div class="color-preview" style="background-color: #dcb387;"></div>
+                    <div class="color-code">G4</div>
+                    <select class="pkg-select" data-code="G4">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G4" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G5" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e7b34e;"></div>
+                    <div class="color-code">G5</div>
+                    <select class="pkg-select" data-code="G5">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G5" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G6" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e3a014;"></div>
+                    <div class="color-code">G6</div>
+                    <select class="pkg-select" data-code="G6">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G6" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G7" style="display: flex;">
+                    <div class="color-preview" style="background-color: #985c3a;"></div>
+                    <div class="color-code">G7</div>
+                    <select class="pkg-select" data-code="G7">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G7" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G8" style="display: flex;">
+                    <div class="color-preview" style="background-color: #713d2f;"></div>
+                    <div class="color-code">G8</div>
+                    <select class="pkg-select" data-code="G8">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G8" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G9" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e4b685;"></div>
+                    <div class="color-code">G9</div>
+                    <select class="pkg-select" data-code="G9">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G9" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G10" style="display: flex;">
+                    <div class="color-preview" style="background-color: #da8c42;"></div>
+                    <div class="color-code">G10</div>
+                    <select class="pkg-select" data-code="G10">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G10" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G11" style="display: flex;">
+                    <div class="color-preview" style="background-color: #dac898;"></div>
+                    <div class="color-code">G11</div>
+                    <select class="pkg-select" data-code="G11">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G11" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G12" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fec993;"></div>
+                    <div class="color-code">G12</div>
+                    <select class="pkg-select" data-code="G12">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G12" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G13" style="display: flex;">
+                    <div class="color-preview" style="background-color: #b2714b;"></div>
+                    <div class="color-code">G13</div>
+                    <select class="pkg-select" data-code="G13">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G13" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G14" style="display: flex;">
+                    <div class="color-preview" style="background-color: #8b684c;"></div>
+                    <div class="color-code">G14</div>
+                    <select class="pkg-select" data-code="G14">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G14" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G15" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f6f8e3;"></div>
+                    <div class="color-code">G15</div>
+                    <select class="pkg-select" data-code="G15">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G15" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G16" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f2d8c1;"></div>
+                    <div class="color-code">G16</div>
+                    <select class="pkg-select" data-code="G16">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G16" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G17" style="display: flex;">
+                    <div class="color-preview" style="background-color: #77544e;"></div>
+                    <div class="color-code">G17</div>
+                    <select class="pkg-select" data-code="G17">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G17" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G18" style="display: flex;">
+                    <div class="color-preview" style="background-color: #ffe3d5;"></div>
+                    <div class="color-code">G18</div>
+                    <select class="pkg-select" data-code="G18">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G18" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G19" style="display: flex;">
+                    <div class="color-preview" style="background-color: #dd7d41;"></div>
+                    <div class="color-code">G19</div>
+                    <select class="pkg-select" data-code="G19">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G19" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G20" style="display: flex;">
+                    <div class="color-preview" style="background-color: #a5452f;"></div>
+                    <div class="color-code">G20</div>
+                    <select class="pkg-select" data-code="G20">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G20" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="G21" style="display: flex;">
+                    <div class="color-preview" style="background-color: #b38561;"></div>
+                    <div class="color-code">G21</div>
+                    <select class="pkg-select" data-code="G21">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="G21" value="0" min="0" step="1" placeholder="0">
+                </div></div></div><div class="color-section"><h3 class="section-title">H系列</h3><div class="color-grid"><div class="color-item" data-code="H1" style="display: flex;">
+                    <div class="color-preview" style="background-color: #ffffff;"></div>
+                    <div class="color-code">H1</div>
+                    <select class="pkg-select" data-code="H1">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H1" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H2" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fbfbfb;"></div>
+                    <div class="color-code">H2</div>
+                    <select class="pkg-select" data-code="H2">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H2" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H3" style="display: flex;">
+                    <div class="color-preview" style="background-color: #b4b4b4;"></div>
+                    <div class="color-code">H3</div>
+                    <select class="pkg-select" data-code="H3">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H3" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H4" style="display: flex;">
+                    <div class="color-preview" style="background-color: #878787;"></div>
+                    <div class="color-code">H4</div>
+                    <select class="pkg-select" data-code="H4">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H4" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H5" style="display: flex;">
+                    <div class="color-preview" style="background-color: #464648;"></div>
+                    <div class="color-code">H5</div>
+                    <select class="pkg-select" data-code="H5">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H5" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H6" style="display: flex;">
+                    <div class="color-preview" style="background-color: #2c2c2c;"></div>
+                    <div class="color-code">H6</div>
+                    <select class="pkg-select" data-code="H6">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H6" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H7" style="display: flex;">
+                    <div class="color-preview" style="background-color: #010101;"></div>
+                    <div class="color-code">H7</div>
+                    <select class="pkg-select" data-code="H7">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H7" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H8" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e7d6dc;"></div>
+                    <div class="color-code">H8</div>
+                    <select class="pkg-select" data-code="H8">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H8" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H9" style="display: flex;">
+                    <div class="color-preview" style="background-color: #efedee;"></div>
+                    <div class="color-code">H9</div>
+                    <select class="pkg-select" data-code="H9">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H9" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H10" style="display: flex;">
+                    <div class="color-preview" style="background-color: #ebebeb;"></div>
+                    <div class="color-code">H10</div>
+                    <select class="pkg-select" data-code="H10">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H10" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H11" style="display: flex;">
+                    <div class="color-preview" style="background-color: #cdcdcd;"></div>
+                    <div class="color-code">H11</div>
+                    <select class="pkg-select" data-code="H11">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H11" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H12" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fdf6ee;"></div>
+                    <div class="color-code">H12</div>
+                    <select class="pkg-select" data-code="H12">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H12" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H13" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f4edf1;"></div>
+                    <div class="color-code">H13</div>
+                    <select class="pkg-select" data-code="H13">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H13" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H14" style="display: flex;">
+                    <div class="color-preview" style="background-color: #ced7d4;"></div>
+                    <div class="color-code">H14</div>
+                    <select class="pkg-select" data-code="H14">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H14" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H15" style="display: flex;">
+                    <div class="color-preview" style="background-color: #9aa6a6;"></div>
+                    <div class="color-code">H15</div>
+                    <select class="pkg-select" data-code="H15">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H15" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H16" style="display: flex;">
+                    <div class="color-preview" style="background-color: #1b1213;"></div>
+                    <div class="color-code">H16</div>
+                    <select class="pkg-select" data-code="H16">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H16" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H17" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f0eeef;"></div>
+                    <div class="color-code">H17</div>
+                    <select class="pkg-select" data-code="H17">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H17" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H18" style="display: flex;">
+                    <div class="color-preview" style="background-color: #fcfff6;"></div>
+                    <div class="color-code">H18</div>
+                    <select class="pkg-select" data-code="H18">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H18" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H19" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f2eee5;"></div>
+                    <div class="color-code">H19</div>
+                    <select class="pkg-select" data-code="H19">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H19" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H20" style="display: flex;">
+                    <div class="color-preview" style="background-color: #96a09f;"></div>
+                    <div class="color-code">H20</div>
+                    <select class="pkg-select" data-code="H20">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H20" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H21" style="display: flex;">
+                    <div class="color-preview" style="background-color: #f8fbe6;"></div>
+                    <div class="color-code">H21</div>
+                    <select class="pkg-select" data-code="H21">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H21" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H22" style="display: flex;">
+                    <div class="color-preview" style="background-color: #cacad2;"></div>
+                    <div class="color-code">H22</div>
+                    <select class="pkg-select" data-code="H22">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H22" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="H23" style="display: flex;">
+                    <div class="color-preview" style="background-color: #9b9c94;"></div>
+                    <div class="color-code">H23</div>
+                    <select class="pkg-select" data-code="H23">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="H23" value="0" min="0" step="1" placeholder="0">
+                </div></div></div><div class="color-section"><h3 class="section-title">M系列</h3><div class="color-grid"><div class="color-item" data-code="M1" style="display: flex;">
+                    <div class="color-preview" style="background-color: #bbc6b6;"></div>
+                    <div class="color-code">M1</div>
+                    <select class="pkg-select" data-code="M1">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M1" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="M2" style="display: flex;">
+                    <div class="color-preview" style="background-color: #909994;"></div>
+                    <div class="color-code">M2</div>
+                    <select class="pkg-select" data-code="M2">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M2" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="M3" style="display: flex;">
+                    <div class="color-preview" style="background-color: #697e81;"></div>
+                    <div class="color-code">M3</div>
+                    <select class="pkg-select" data-code="M3">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M3" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="M4" style="display: flex;">
+                    <div class="color-preview" style="background-color: #e0d4bc;"></div>
+                    <div class="color-code">M4</div>
+                    <select class="pkg-select" data-code="M4">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M4" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="M5" style="display: flex;">
+                    <div class="color-preview" style="background-color: #d1ccaf;"></div>
+                    <div class="color-code">M5</div>
+                    <select class="pkg-select" data-code="M5">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M5" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="M6" style="display: flex;">
+                    <div class="color-preview" style="background-color: #b0aa86;"></div>
+                    <div class="color-code">M6</div>
+                    <select class="pkg-select" data-code="M6">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M6" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="M7" style="display: flex;">
+                    <div class="color-preview" style="background-color: #b0a796;"></div>
+                    <div class="color-code">M7</div>
+                    <select class="pkg-select" data-code="M7">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M7" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="M8" style="display: flex;">
+                    <div class="color-preview" style="background-color: #ae8082;"></div>
+                    <div class="color-code">M8</div>
+                    <select class="pkg-select" data-code="M8">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M8" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="M9" style="display: flex;">
+                    <div class="color-preview" style="background-color: #a68862;"></div>
+                    <div class="color-code">M9</div>
+                    <select class="pkg-select" data-code="M9">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M9" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="M10" style="display: flex;">
+                    <div class="color-preview" style="background-color: #c4b3bb;"></div>
+                    <div class="color-code">M10</div>
+                    <select class="pkg-select" data-code="M10">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M10" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="M11" style="display: flex;">
+                    <div class="color-preview" style="background-color: #9d7693;"></div>
+                    <div class="color-code">M11</div>
+                    <select class="pkg-select" data-code="M11">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M11" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="M12" style="display: flex;">
+                    <div class="color-preview" style="background-color: #644b51;"></div>
+                    <div class="color-code">M12</div>
+                    <select class="pkg-select" data-code="M12">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M12" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="M13" style="display: flex;">
+                    <div class="color-preview" style="background-color: #c79266;"></div>
+                    <div class="color-code">M13</div>
+                    <select class="pkg-select" data-code="M13">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M13" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="M14" style="display: flex;">
+                    <div class="color-preview" style="background-color: #c27563;"></div>
+                    <div class="color-code">M14</div>
+                    <select class="pkg-select" data-code="M14">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M14" value="0" min="0" step="1" placeholder="0">
+                </div><div class="color-item" data-code="M15" style="display: flex;">
+                    <div class="color-preview" style="background-color: #747d7a;"></div>
+                    <div class="color-code">M15</div>
+                    <select class="pkg-select" data-code="M15">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="M15" value="0" min="0" step="1" placeholder="0">
+                </div></div></div></div>
+
+        <!-- 空选提示 -->
+        <div class="empty-tip" id="empty-tip" style="display: block;">暂无选中的拼豆，请选择色号并输入数量~</div>
+
+        <!-- 生成的选购清单表格 -->
+        <div id="order-summary">
+            <h3>选购清单</h3>
+            <table id="order-table">
+                <thead>
+                    <tr>
+                        <th>色号</th>
+                        <th>颜色预览</th>
+                        <th>规格</th>
+                        <th>单价(元)</th>
+                        <th>数量(包)</th>
+                        <th>合计价格(元)</th>
+                    </tr>
+                </thead>
+                <tbody id="order-body"></tbody>
+            </table>
+            <p class="total-info" id="summary-total" style="text-align: center; margin-bottom: 15px;">总金额：¥0.00</p>
+            <button id="download-btn">下载选购清单（Excel格式）</button>
+        </div>
+    </div>
+
+    <!-- 底部固定结算栏 -->
+    <div class="checkout-bar">
+        <div class="total-info">当前合计：<span id="total-price">¥0.00</span></div>
+        <button class="submit-btn" id="generate-list">生成选购清单</button>
+    </div>
+
+    <script>
+        // --- 核心配置 ---
+        // 1. MARD色卡数据（提取自豆豆工坊，色号+HEX颜色值）
+        const mardColorData = {
+            "A1": "#faf5cd", "A2": "#fcfed6", "A3": "#fcff92", "A4": "#f7ec5c", "A5": "#f0d83a",
+            "A6": "#fda951", "A7": "#fa8c4f", "A8": "#fbda4d", "A9": "#f79d5f", "A10": "#f47e38",
+            "A11": "#fedb99", "A12": "#fda276", "A13": "#fec667", "A14": "#f75842", "A15": "#fbf65e",
+            "A16": "#feff97", "A17": "#fde173", "A18": "#fcbf80", "A19": "#fd7e77", "A20": "#f9d666",
+            "A21": "#fae393", "A22": "#edf878", "A23": "#e4c8ba", "A24": "#f3f6a9", "A25": "#fdf785",
+            "A26": "#ffc734",
+            "B1": "#dff13b", "B2": "#64f343", "B3": "#a1f586", "B4": "#5fdf34", "B5": "#39e158",
+            "B6": "#64e0a4", "B7": "#3eae7c", "B8": "#1d9b54", "B9": "#2a5037", "B10": "#9ad1ba",
+            "B11": "#627032", "B12": "#1a6e3d", "B13": "#c8e87d", "B14": "#abe84f", "B15": "#305335",
+            "B16": "#c0ed9c", "B17": "#9eb33e", "B18": "#e6ed4f", "B19": "#26b78e", "B20": "#cbeccf",
+            "B21": "#18616a", "B22": "#0a4241", "B23": "#343b1a", "B24": "#e8faa6", "B25": "#4e846d",
+            "B26": "#907c35", "B27": "#d0e0af", "B28": "#9ee5bb", "B29": "#c6df5f", "B30": "#e3fbb1",
+            "B31": "#b4e691", "B32": "#92ad60",
+            "C1": "#f0fee4", "C2": "#abf8fe", "C3": "#a2e0f7", "C4": "#44cdfb", "C5": "#06aadf",
+            "C6": "#54a7e9", "C7": "#3977ca", "C8": "#0f52bd", "C9": "#3349c3", "C10": "#3cbce3",
+            "C11": "#2aded3", "C12": "#1e334e", "C13": "#cde7fe", "C14": "#d5fcf7", "C15": "#21c5c4",
+            "C16": "#1858a2", "C17": "#02d1f3", "C18": "#213244", "C19": "#18869d", "C20": "#1a70a9",
+            "C21": "#bcddfc", "C22": "#6bb1bb", "C23": "#c8e2fd", "C24": "#7ec5f9", "C25": "#a9e8e0",
+            "C26": "#42adcf", "C27": "#d0def9", "C28": "#bdcee8", "C29": "#364a89",
+            "D1": "#acb7ef", "D2": "#868dd3", "D3": "#3554af", "D4": "#162d7b", "D5": "#b34ec6",
+            "D6": "#b37bdc", "D7": "#8758a9", "D8": "#e3d2fe", "D9": "#d5b9f4", "D10": "#301a49",
+            "D11": "#beb9e2", "D12": "#dc99ce", "D13": "#b5038d", "D14": "#862993", "D15": "#2f1f8c",
+            "D16": "#e2e4f0", "D17": "#c7d3f9", "D18": "#9a64b8", "D19": "#d8c2d9", "D20": "#9a35ad",
+            "D21": "#940595", "D22": "#38389a", "D23": "#eadbf8", "D24": "#768ae1", "D25": "#4950c2",
+            "D26": "#d6c6eb",
+            "E1": "#f6d4cb", "E2": "#fcc1dd", "E3": "#f6bde8", "E4": "#e8649e", "E5": "#f0569f",
+            "E6": "#eb4172", "E7": "#c53674", "E8": "#fddbe9", "E9": "#e376c7", "E10": "#d13b95",
+            "E11": "#f7dad4", "E12": "#f693bf", "E13": "#b5026a", "E14": "#fad4bf", "E15": "#f5c9ca",
+            "E16": "#fbf4ec", "E17": "#f7e3ec", "E18": "#f9c8db", "E19": "#f6bbd1", "E20": "#d7c6ce",
+            "E21": "#c09da4", "E22": "#b38c9f", "E23": "#937d8a", "E24": "#debee5",
+            "F1": "#fe9381", "F2": "#f63d4b", "F3": "#ee4e3e", "F4": "#fb2a40", "F5": "#e10328",
+            "F6": "#913635", "F7": "#911932", "F8": "#bb0126", "F9": "#e0677a", "F10": "#874628",
+            "F11": "#592323", "F12": "#f3536b", "F13": "#f45c45", "F14": "#fcadb2", "F15": "#d50527",
+            "F16": "#f8c0a9", "F17": "#e89b7d", "F18": "#d07f4a", "F19": "#be454a", "F20": "#c69495",
+            "F21": "#f2b8c6", "F22": "#f7c3d0", "F23": "#ed806c", "F24": "#e09daf", "F25": "#e84854",
+            "G1": "#ffe4d3", "G2": "#fcc6ac", "G3": "#f1c4a5", "G4": "#dcb387", "G5": "#e7b34e",
+            "G6": "#e3a014", "G7": "#985c3a", "G8": "#713d2f", "G9": "#e4b685", "G10": "#da8c42",
+            "G11": "#dac898", "G12": "#fec993", "G13": "#b2714b", "G14": "#8b684c", "G15": "#f6f8e3",
+            "G16": "#f2d8c1", "G17": "#77544e", "G18": "#ffe3d5", "G19": "#dd7d41", "G20": "#a5452f",
+            "G21": "#b38561",
+            "H1": "#ffffff", "H2": "#fbfbfb", "H3": "#b4b4b4", "H4": "#878787", "H5": "#464648",
+            "H6": "#2c2c2c", "H7": "#010101", "H8": "#e7d6dc", "H9": "#efedee", "H10": "#ebebeb",
+            "H11": "#cdcdcd", "H12": "#fdf6ee", "H13": "#f4edf1", "H14": "#ced7d4", "H15": "#9aa6a6",
+            "H16": "#1b1213", "H17": "#f0eeef", "H18": "#fcfff6", "H19": "#f2eee5", "H20": "#96a09f",
+            "H21": "#f8fbe6", "H22": "#cacad2", "H23": "#9b9c94",
+            "M1": "#bbc6b6", "M2": "#909994", "M3": "#697e81", "M4": "#e0d4bc", "M5": "#d1ccaf",
+            "M6": "#b0aa86", "M7": "#b0a796", "M8": "#ae8082", "M9": "#a68862", "M10": "#c4b3bb",
+            "M11": "#9d7693", "M12": "#644b51", "M13": "#c79266", "M14": "#c27563", "M15": "#747d7a"
+        };
+
+        // 2. 色号系列范围配置（按顺序排列）
+        const colorRanges = {
+            'A系列': { prefix: 'A', start: 1, end: 26 },
+            'B系列': { prefix: 'B', start: 1, end: 32 },
+            'C系列': { prefix: 'C', start: 1, end: 29 },
+            'D系列': { prefix: 'D', start: 1, end: 26 },
+            'E系列': { prefix: 'E', start: 1, end: 24 },
+            'F系列': { prefix: 'F', start: 1, end: 25 },
+            'G系列': { prefix: 'G', start: 1, end: 21 },
+            'H系列': { prefix: 'H', start: 1, end: 23 },
+            'M系列': { prefix: 'M', start: 1, end: 15 }
+        };
+
+        // 3. 规格单价配置
+        const priceMap = {
+            '10g': 0.6,   // 10g装 0.6元/包
+            '250g': 15    // 250g装 15元/包
+        };
+
+        // --- 自动生成色号选择模块（含颜色预览） ---
+        const colorSelector = document.getElementById('color-selector');
+        for (const [seriesName, config] of Object.entries(colorRanges)) {
+            const section = document.createElement('div');
+            section.className = 'color-section';
+            
+            const sectionTitle = document.createElement('h3');
+            sectionTitle.className = 'section-title';
+            sectionTitle.textContent = seriesName;
+            section.appendChild(sectionTitle);
+
+            const colorGrid = document.createElement('div');
+            colorGrid.className = 'color-grid';
+
+            for (let i = config.start; i <= config.end; i++) {
+                const colorCode = config.prefix + i;
+                const hexColor = mardColorData[colorCode];
+                const colorItem = document.createElement('div');
+                colorItem.className = 'color-item';
+                colorItem.dataset.code = colorCode; // 绑定色号，用于搜索
+                
+                colorItem.innerHTML = `
+                    <div class="color-preview" style="background-color: ${hexColor};"></div>
+                    <div class="color-code">${colorCode}</div>
+                    <select class="pkg-select" data-code="${colorCode}">
+                        <option value="10g">10g装（0.6元/包）</option>
+                        <option value="250g">250g装（15元/包）</option>
+                    </select>
+                    <input type="number" class="qty-input" data-code="${colorCode}" value="0" min="0" step="1" placeholder="0">
+                `;
+                
+                colorGrid.appendChild(colorItem);
+            }
+
+            section.appendChild(colorGrid);
+            colorSelector.appendChild(section);
+        }
+
+        // --- 新增：颜色搜索功能 ---
+        const searchInput = document.getElementById('color-search');
+        const colorItems = document.querySelectorAll('.color-item');
+
+        searchInput.addEventListener('input', function() {
+            const keyword = this.value.trim().toUpperCase(); // 转为大写，不区分大小写
+            colorItems.forEach(item => {
+                const code = item.dataset.code.toUpperCase();
+                // 匹配色号则显示，否则隐藏
+                if (code.includes(keyword)) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        });
+
+        // --- 实时计算总金额 ---
+        const totalPriceEl = document.getElementById('total-price');
+        const pkgSelects = document.querySelectorAll('.pkg-select');
+        const qtyInputs = document.querySelectorAll('.qty-input');
+        const emptyTip = document.getElementById('empty-tip');
+
+        function calculateTotal() {
+            let total = 0;
+            let hasSelected = false;
+
+            pkgSelects.forEach(select => {
+                const colorCode = select.dataset.code;
+                const selectedPkg = select.value;
+                const qty = parseInt(document.querySelector(`.qty-input[data-code="${colorCode}"]`).value) || 0;
+
+                if (qty > 0) {
+                    hasSelected = true;
+                    total += priceMap[selectedPkg] * qty;
+                }
+            });
+
+            totalPriceEl.textContent = `¥${total.toFixed(2)}`;
+            emptyTip.style.display = hasSelected ? 'none' : 'block';
+            return { total, hasSelected };
+        }
+
+        pkgSelects.forEach(select => select.addEventListener('change', calculateTotal));
+        qtyInputs.forEach(input => input.addEventListener('input', calculateTotal));
+
+        // --- 生成选购清单表格（含颜色预览） ---
+        const generateBtn = document.getElementById('generate-list');
+        const orderSummary = document.getElementById('order-summary');
+        const orderBody = document.getElementById('order-body');
+        const summaryTotal = document.getElementById('summary-total');
+        const downloadBtn = document.getElementById('download-btn');
+
+        generateBtn.addEventListener('click', () => {
+            const { total, hasSelected } = calculateTotal();
+
+            if (!hasSelected) {
+                alert('请先选择拼豆色号并输入购买数量！');
+                emptyTip.style.display = 'block';
+                orderSummary.style.display = 'none';
+                return;
+            }
+
+            const selectedItems = [];
+            pkgSelects.forEach(select => {
+                const colorCode = select.dataset.code;
+                const pkg = select.value;
+                const unitPrice = priceMap[pkg];
+                const qty = parseInt(document.querySelector(`.qty-input[data-code="${colorCode}"]`).value) || 0;
+                const hexColor = mardColorData[colorCode];
+
+                if (qty > 0) {
+                    const itemTotal = (unitPrice * qty).toFixed(2);
+                    selectedItems.push({
+                        code: colorCode,
+                        hex: hexColor,
+                        pkg: pkg,
+                        unitPrice: unitPrice.toFixed(2),
+                        qty: qty,
+                        total: itemTotal
+                    });
+                }
+            });
+
+            orderBody.innerHTML = '';
+            selectedItems.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${item.code}</td>
+                    <td><div style="width: 30px; height: 30px; margin: 0 auto; background-color: ${item.hex}; border-radius: 4px;"></div></td>
+                    <td>${item.pkg}</td>
+                    <td>${item.unitPrice}</td>
+                    <td>${item.qty}</td>
+                    <td>${item.total}</td>
+                `;
+                orderBody.appendChild(tr);
+            });
+
+            summaryTotal.textContent = `总金额：¥${total.toFixed(2)}`;
+            orderSummary.style.display = 'block';
+            emptyTip.style.display = 'none';
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        });
+
+        // --- 优化：导出CSV（适配Excel显示颜色，无HEX值，保留色号+核心信息） ---
+        downloadBtn.addEventListener('click', () => {
+            // CSV表头：色号、规格、单价、数量、合计（CSV无法嵌入图片，Excel可通过色号匹配颜色）
+            let csvContent = '色号,规格,单价(元),数量(包),合计价格(元)\n';
+            
+            document.querySelectorAll('#order-body tr').forEach(row => {
+                const cells = row.querySelectorAll('td');
+                const rowData = Array.from(cells).map((cell, index) => {
+                    // 跳过颜色预览列，只保留文本数据
+                    if (index === 1) return '';
+                    return cell.textContent.trim();
+                }).filter(item => item !== '').join(',');
+                csvContent += rowData + '\n';
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const downloadLink = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+
+            downloadLink.setAttribute('href', url);
+            downloadLink.setAttribute('download', 'MARD拼豆选购清单.csv');
+            downloadLink.style.visibility = 'hidden';
+
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+
+            alert('选购清单已下载！Excel打开后，可根据色号匹配MARD官方色卡颜色');
+        });
+
+        // 初始化计算
+        calculateTotal();
+    </script>
+
+</body></html>
